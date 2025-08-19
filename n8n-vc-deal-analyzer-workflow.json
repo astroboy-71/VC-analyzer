@@ -1,0 +1,416 @@
+{
+  "meta": {
+    "instanceId": "vc-deal-analyzer-instance"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "format": "simple",
+        "mailbox": "INBOX",
+        "postProcessAction": "read",
+        "options": {}
+      },
+      "id": "email-monitor-node",
+      "name": "📧 Monitor Deal Flow Inbox",
+      "type": "n8n-nodes-base.imap",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "credentials": {
+        "imap": {
+          "id": "1",
+          "name": "Deal Flow Email Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "filter1",
+              "leftValue": "={{ $json.subject }}",
+              "rightValue": "pitch|deck|investment|funding|proposal",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            },
+            {
+              "id": "filter2",
+              "leftValue": "={{ $json.attachments?.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combineOperation": "any"
+        }
+      },
+      "id": "filter-emails-node",
+      "name": "🔍 Filter Deal Emails",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract and validate pitch deck attachments\nconst items = [];\n\nfor (const item of $input.all()) {\n  const email = item.json;\n  \n  if (email.attachments && email.attachments.length > 0) {\n    for (const attachment of email.attachments) {\n      // Check for pitch deck file types\n      const fileName = attachment.filename?.toLowerCase() || '';\n      const validExtensions = ['.pdf', '.ppt', '.pptx', '.doc', '.docx'];\n      \n      if (validExtensions.some(ext => fileName.includes(ext))) {\n        items.push({\n          json: {\n            emailId: email.id,\n            subject: email.subject,\n            from: email.from?.text || email.from,\n            receivedDate: email.date,\n            attachmentName: attachment.filename,\n            attachmentSize: attachment.size,\n            attachmentType: attachment.contentType,\n            attachmentData: attachment.content,\n            companyName: extractCompanyName(email.subject, email.text),\n            priority: calculatePriority(email.subject, email.from?.text || email.from),\n            sourceChannel: 'email',\n            status: 'new',\n            extractedAt: new Date().toISOString()\n          }\n        });\n      }\n    }\n  }\n}\n\nfunction extractCompanyName(subject, emailText) {\n  // Extract company name from subject or email content\n  const subjectMatch = subject?.match(/(?:pitch|deck|proposal)\\s+(?:for|from|by)\\s+([\\w\\s]+)/i);\n  if (subjectMatch) return subjectMatch[1].trim();\n  \n  // Fallback to sender domain\n  const domain = emailText?.match(/@([\\w.-]+)/)?.[1];\n  return domain ? domain.replace(/\\.(com|org|net|io)$/, '') : 'Unknown Company';\n}\n\nfunction calculatePriority(subject, from) {\n  const highPriorityKeywords = ['series a', 'series b', 'unicorn', 'ai', 'urgent'];\n  const vipDomains = ['techcrunch.com', 'crunchbase.com', 'ycombinator.com'];\n  \n  const hasHighPriorityKeyword = highPriorityKeywords.some(keyword => \n    subject?.toLowerCase().includes(keyword)\n  );\n  const isVipSender = vipDomains.some(domain => from?.includes(domain));\n  \n  if (hasHighPriorityKeyword || isVipSender) return 'high';\n  return 'normal';\n}\n\nreturn items;"
+      },
+      "id": "extract-data-node",
+      "name": "📎 Extract Pitch Deck Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "authentication": "airtableTokenApi",
+        "operation": "create",
+        "application": "={{ $env.AIRTABLE_BASE_ID }}",
+        "table": "Deals",
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Company": "={{ $json.companyName }}",
+            "Email_Subject": "={{ $json.subject }}",
+            "Sender_Email": "={{ $json.from }}",
+            "Date_Received": "={{ $json.receivedDate }}",
+            "Attachment_Name": "={{ $json.attachmentName }}",
+            "Attachment_Size": "={{ $json.attachmentSize }}",
+            "Status": "New",
+            "Priority": "={{ $json.priority }}",
+            "Source_Channel": "Email",
+            "Processing_Status": "Pending",
+            "Created_At": "={{ $json.extractedAt }}",
+            "Email_ID": "={{ $json.emailId }}"
+          }
+        }
+      },
+      "id": "create-airtable-record",
+      "name": "💾 Create Airtable Record",
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2,
+      "position": [900, 300],
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "2",
+          "name": "Airtable VC Analyzer"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.DOCUMENT_PROCESSOR_URL }}/extract",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.DOCUMENT_PROCESSOR_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "document_data",
+              "value": "={{ $json.attachmentData }}"
+            },
+            {
+              "name": "document_type",
+              "value": "={{ $json.attachmentType }}"
+            },
+            {
+              "name": "filename",
+              "value": "={{ $json.attachmentName }}"
+            },
+            {
+              "name": "deal_id",
+              "value": "={{ $node[\"💾 Create Airtable Record\"].json.id }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "document-processor-node",
+      "name": "📄 Document AI Processor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1120, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Validate and structure extracted document data\nconst items = [];\n\nfor (const item of $input.all()) {\n  const response = item.json;\n  const airtableData = $node[\"💾 Create Airtable Record\"].json;\n  \n  if (response.success) {\n    items.push({\n      json: {\n        dealId: airtableData.id,\n        companyName: response.extracted_data?.company_name || airtableData.fields.Company,\n        sector: response.extracted_data?.sector || 'Unknown',\n        stage: response.extracted_data?.funding_stage || 'Unknown',\n        fundingAmount: response.extracted_data?.funding_amount || 0,\n        location: response.extracted_data?.location || 'Unknown',\n        description: response.extracted_data?.description || '',\n        teamSize: response.extracted_data?.team_size || 0,\n        revenue: response.extracted_data?.revenue || 0,\n        foundedYear: response.extracted_data?.founded_year || null,\n        extractedText: response.extracted_data?.full_text || '',\n        documentMetrics: {\n          pageCount: response.extracted_data?.page_count || 0,\n          wordCount: response.extracted_data?.word_count || 0,\n          hasFinancials: response.extracted_data?.has_financials || false,\n          hasTeamInfo: response.extracted_data?.has_team_info || false,\n          hasMarketAnalysis: response.extracted_data?.has_market_analysis || false\n        },\n        processingTime: response.processing_time_ms || 0,\n        confidence: response.confidence_score || 0.0,\n        readyForAnalysis: response.success && response.confidence_score > 0.7\n      }\n    });\n  } else {\n    // Handle extraction failure\n    items.push({\n      json: {\n        dealId: airtableData.id,\n        error: response.error || 'Document extraction failed',\n        readyForAnalysis: false,\n        needsManualReview: true\n      }\n    });\n  }\n}\n\nreturn items;"
+      },
+      "id": "validate-data-node",
+      "name": "📊 Validate Extracted Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1340, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "ready_check",
+              "leftValue": "={{ $json.readyForAnalysis }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equal"
+              }
+            }
+          ],
+          "combineOperation": "all"
+        }
+      },
+      "id": "ready-for-analysis-if",
+      "name": "✅ Ready for AI Analysis?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1560, 300]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.LANGGRAPH_ENDPOINT }}/analyze",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer {{ $env.LANGGRAPH_API_KEY }}"
+            },
+            {
+              "name": "X-Analysis-Mode",
+              "value": "comprehensive"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "deal_id",
+              "value": "={{ $json.dealId }}"
+            },
+            {
+              "name": "company_data",
+              "value": "={{ JSON.stringify($json) }}"
+            },
+            {
+              "name": "analysis_config",
+              "value": "{\n  \"agents\": [\n    \"document_parser\",\n    \"market_analyst\", \n    \"team_evaluator\",\n    \"financial_analyst\",\n    \"tech_assessor\",\n    \"fit_analyzer\"\n  ],\n  \"scoring_weights\": {\n    \"market\": 0.25,\n    \"team\": 0.20,\n    \"financial\": 0.20,\n    \"technology\": 0.15,\n    \"fit\": 0.10,\n    \"risk\": 0.10\n  },\n  \"enable_parallel\": true,\n  \"timeout_seconds\": 300\n}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 360000
+        }
+      },
+      "id": "langgraph-analysis-node",
+      "name": "🧠 LangGraph Multi-Agent Analysis",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [1780, 180]
+    },
+    {
+      "parameters": {
+        "channel": "{{ $env.SLACK_DEALS_CHANNEL }}",
+        "text": "🚨 HIGH-SCORE DEAL ALERT 🚨",
+        "attachments": [
+          {
+            "color": "good",
+            "fields": {
+              "item": [
+                {
+                  "short": true,
+                  "title": "Company",
+                  "value": "{{ $json.companyName || 'Unknown' }}"
+                },
+                {
+                  "short": true,
+                  "title": "Overall Score",
+                  "value": "{{ $json.overallScore }}/10 ⭐"
+                },
+                {
+                  "short": true,
+                  "title": "Investment Grade",
+                  "value": "{{ $json.investmentGrade }}"
+                },
+                {
+                  "short": true,
+                  "title": "Sector",
+                  "value": "{{ $json.sector }}"
+                }
+              ]
+            },
+            "title": "New High-Potential Investment Opportunity"
+          }
+        ]
+      },
+      "id": "slack-alert-node",
+      "name": "📢 Slack High-Score Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2,
+      "position": [2000, 100],
+      "credentials": {
+        "slackApi": {
+          "id": "3",
+          "name": "Slack VC Notifications"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "daily-summary-trigger",
+      "name": "🕘 Daily Summary Trigger",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [240, 600]
+    }
+  ],
+  "connections": {
+    "📧 Monitor Deal Flow Inbox": {
+      "main": [
+        [
+          {
+            "node": "🔍 Filter Deal Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔍 Filter Deal Emails": {
+      "main": [
+        [
+          {
+            "node": "📎 Extract Pitch Deck Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📎 Extract Pitch Deck Data": {
+      "main": [
+        [
+          {
+            "node": "💾 Create Airtable Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "💾 Create Airtable Record": {
+      "main": [
+        [
+          {
+            "node": "📄 Document AI Processor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📄 Document AI Processor": {
+      "main": [
+        [
+          {
+            "node": "📊 Validate Extracted Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📊 Validate Extracted Data": {
+      "main": [
+        [
+          {
+            "node": "✅ Ready for AI Analysis?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "✅ Ready for AI Analysis?": {
+      "main": [
+        [
+          {
+            "node": "🧠 LangGraph Multi-Agent Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🧠 LangGraph Multi-Agent Analysis": {
+      "main": [
+        [
+          {
+            "node": "📢 Slack High-Score Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "name": "VC Deal Analyzer - Complete Pipeline",
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "id": "vc-deal-analyzer",
+      "name": "VC Deal Analyzer"
+    }
+  ],
+  "triggerCount": 2,
+  "updatedAt": "2024-01-15T12:00:00.000Z",
+  "versionId": "1.0.0"
+} 

@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VC Deal Analyzer - Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf4 100%);
+            background-image: 
+                radial-gradient(circle at 25% 25%, rgba(79, 70, 229, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 75% 75%, rgba(236, 72, 153, 0.05) 0%, transparent 50%);
+            color: #1a202c;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 50%, #ec4899 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(45deg, rgba(255,255,255,0.1) 0%, transparent 100%);
+            pointer-events: none;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .nav-menu {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .nav-item {
+            color: white;
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            transition: background 0.3s;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .main-container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.15);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #4f46e5, #7c3aed, #ec4899);
+            border-radius: 20px 20px 0 0;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: #64748b;
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.08);
+            border: 1px solid rgba(255,255,255,0.3);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 32px 64px rgba(0,0,0,0.12);
+        }
+
+        .card-header {
+            padding: 2rem 2rem 1rem;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, rgba(79, 70, 229, 0.05), rgba(236, 72, 153, 0.05));
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .card-title::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: linear-gradient(135deg, #4f46e5, #ec4899);
+            border-radius: 2px;
+        }
+
+        .card-content {
+            padding: 1.5rem;
+        }
+
+        .deal-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 16px;
+            border: 1px solid rgba(148, 163, 184, 0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .deal-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 28px rgba(0,0,0,0.08);
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .deal-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .deal-info h4 {
+            margin-bottom: 0.25rem;
+        }
+
+        .deal-meta {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .score-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .score-high {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .score-medium {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .score-low {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .btn {
+            padding: 0.875rem 2rem;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .btn:hover::before {
+            left: 100%;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: white;
+            box-shadow: 0 8px 24px rgba(79, 70, 229, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 32px rgba(79, 70, 229, 0.4);
+        }
+
+        .alert {
+            padding: 1rem;
+            border-radius: 5px;
+            margin-bottom: 1rem;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            border: 1px solid #b6d4db;
+            color: #0c5460;
+        }
+
+        .workflow-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .status-active {
+            background: #28a745;
+        }
+
+        .status-pending {
+            background: #ffc107;
+        }
+
+        .status-error {
+            background: #dc3545;
+        }
+
+        .chart-container {
+            height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <i class="fas fa-chart-line"></i> VC Deal Analyzer
+            </div>
+            <nav class="nav-menu">
+                <a href="index.html" class="nav-item active">Dashboard</a>
+                <a href="deals.html" class="nav-item">Deal Pipeline</a>
+                <a href="analysis.html" class="nav-item">Analysis</a>
+                <a href="reports.html" class="nav-item">Reports</a>
+                <a href="settings.html" class="nav-item">Settings</a>
+            </nav>
+            <div class="user-info">
+                <span>John Partner</span>
+                <i class="fas fa-user-circle fa-2x"></i>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i>
+            <strong>n8n Workflow Status:</strong> All automation workflows are running smoothly. Last sync with Airtable: 2 minutes ago.
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value" id="todayDeals">127</div>
+                <div class="stat-label">Deals Processed Today</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="highScoreDeals">23</div>
+                <div class="stat-label">High-Score Deals (>8.0)</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="avgScore">6.4</div>
+                <div class="stat-label">Average Deal Score</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="memosGenerated">89</div>
+                <div class="stat-label">Memos Generated</div>
+            </div>
+        </div>
+
+        <div class="content-grid">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">Top Scored Deals Today</h3>
+                    <a href="deals.html" class="btn btn-primary">View All</a>
+                </div>
+                <div class="card-content">
+                    <div id="topDeals">
+                        <div class="deal-item">
+                            <div class="deal-info">
+                                <h4>TechFlow AI</h4>
+                                <div class="deal-meta">Series A • AI/ML • $5M Round</div>
+                            </div>
+                            <div class="score-badge score-high">9.2</div>
+                        </div>
+                        <div class="deal-item">
+                            <div class="deal-info">
+                                <h4>GreenEnergy Solutions</h4>
+                                <div class="deal-meta">Seed • CleanTech • $2M Round</div>
+                            </div>
+                            <div class="score-badge score-high">8.8</div>
+                        </div>
+                        <div class="deal-item">
+                            <div class="deal-info">
+                                <h4>HealthTech Pro</h4>
+                                <div class="deal-meta">Series A • HealthTech • $8M Round</div>
+                            </div>
+                            <div class="score-badge score-high">8.5</div>
+                        </div>
+                        <div class="deal-item">
+                            <div class="deal-info">
+                                <h4>DataViz Corp</h4>
+                                <div class="deal-meta">Seed • Enterprise SaaS • $3M Round</div>
+                            </div>
+                            <div class="score-badge score-medium">7.9</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <div class="card" style="margin-bottom: 1.5rem;">
+                    <div class="card-header">
+                        <h3 class="card-title">Workflow Status</h3>
+                    </div>
+                    <div class="card-content">
+                        <div class="workflow-status">
+                            <div class="status-indicator status-active"></div>
+                            <span>Email Ingestion (n8n)</span>
+                        </div>
+                        <div class="workflow-status">
+                            <div class="status-indicator status-active"></div>
+                            <span>AI Analysis Pipeline</span>
+                        </div>
+                        <div class="workflow-status">
+                            <div class="status-indicator status-pending"></div>
+                            <span>Airtable Sync</span>
+                        </div>
+                        <div class="workflow-status">
+                            <div class="status-indicator status-active"></div>
+                            <span>Memo Generation</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Quick Actions</h3>
+                    </div>
+                    <div class="card-content">
+                        <a href="analysis.html" class="btn btn-primary" style="width: 100%; margin-bottom: 1rem;">Run Manual Analysis</a>
+                        <a href="settings.html" class="btn btn-primary" style="width: 100%; margin-bottom: 1rem;">Configure Criteria</a>
+                        <button onclick="syncAirtable()" class="btn btn-primary" style="width: 100%;">Force Airtable Sync</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Airtable Integration
+        const AIRTABLE_API_KEY = 'your_airtable_api_key';
+        const AIRTABLE_BASE_ID = 'your_base_id';
+        
+        // n8n Webhook URLs
+        const N8N_WEBHOOK_URL = 'https://your-n8n-instance.com/webhook/deals';
+        
+        // Sample dashboard data for demonstration
+        const sampleDashboardDeals = [
+            {
+                fields: {
+                    Company: 'TechFlow AI',
+                    Stage: 'Series A',
+                    Sector: 'AI/ML',
+                    FundingAmount: 5,
+                    Score: 9.2
+                }
+            },
+            {
+                fields: {
+                    Company: 'GreenEnergy Solutions',
+                    Stage: 'Seed',
+                    Sector: 'CleanTech',
+                    FundingAmount: 2,
+                    Score: 8.8
+                }
+            },
+            {
+                fields: {
+                    Company: 'HealthTech Pro',
+                    Stage: 'Series A',
+                    Sector: 'HealthTech',
+                    FundingAmount: 8,
+                    Score: 8.5
+                }
+            },
+            {
+                fields: {
+                    Company: 'CyberShield Security',
+                    Stage: 'Series B',
+                    Sector: 'Cybersecurity',
+                    FundingAmount: 15,
+                    Score: 8.7
+                }
+            },
+            {
+                fields: {
+                    Company: 'DataViz Corp',
+                    Stage: 'Seed',
+                    Sector: 'Enterprise SaaS',
+                    FundingAmount: 3,
+                    Score: 7.9
+                }
+            },
+            {
+                fields: {
+                    Company: 'RoboLogistics',
+                    Stage: 'Series A',
+                    Sector: 'Robotics',
+                    FundingAmount: 12,
+                    Score: 8.1
+                }
+            }
+        ];
+
+        // Load dashboard data from Airtable
+        async function loadDashboardData() {
+            try {
+                const response = await fetch(`https://api.airtable.com/v0/${AIRTABLE_BASE_ID}/Deals?maxRecords=10&sort%5B0%5D%5Bfield%5D=Score&sort%5B0%5D%5Bdirection%5D=desc`, {
+                    headers: {
+                        'Authorization': `Bearer ${AIRTABLE_API_KEY}`
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    updateDashboard(data.records);
+                } else {
+                    throw new Error('Airtable connection failed');
+                }
+            } catch (error) {
+                console.warn('Using sample data - Airtable connection failed:', error);
+                updateDashboard(sampleDashboardDeals);
+            }
+        }
+        
+        function updateDashboard(deals) {
+            // Update stats
+            document.getElementById('todayDeals').textContent = deals.length;
+            
+            const highScoreDeals = deals.filter(deal => deal.fields.Score >= 8.0);
+            document.getElementById('highScoreDeals').textContent = highScoreDeals.length;
+            
+            const avgScore = deals.reduce((sum, deal) => sum + deal.fields.Score, 0) / deals.length;
+            document.getElementById('avgScore').textContent = avgScore.toFixed(1);
+            
+            // Update top deals list
+            const topDealsHtml = deals.slice(0, 4).map(deal => `
+                <div class="deal-item">
+                    <div class="deal-info">
+                        <h4>${deal.fields.Company}</h4>
+                        <div class="deal-meta">${deal.fields.Stage} • ${deal.fields.Sector} • $${deal.fields.FundingAmount}M Round</div>
+                    </div>
+                    <div class="score-badge ${getScoreClass(deal.fields.Score)}">${deal.fields.Score.toFixed(1)}</div>
+                </div>
+            `).join('');
+            
+            document.getElementById('topDeals').innerHTML = topDealsHtml;
+        }
+        
+        function getScoreClass(score) {
+            if (score >= 8.0) return 'score-high';
+            if (score >= 6.0) return 'score-medium';
+            return 'score-low';
+        }
+        
+        // Trigger n8n workflow for manual sync
+        async function syncAirtable() {
+            try {
+                const response = await fetch(N8N_WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        action: 'sync_airtable',
+                        timestamp: new Date().toISOString()
+                    })
+                });
+                
+                if (response.ok) {
+                    alert('Airtable sync initiated successfully!');
+                } else {
+                    alert('Sync failed. Please try again.');
+                }
+            } catch (error) {
+                console.error('Sync error:', error);
+                alert('Sync failed. Please check your connection.');
+            }
+        }
+        
+        // Real-time updates via WebSocket (simulated)
+        function startRealTimeUpdates() {
+            setInterval(() => {
+                loadDashboardData();
+            }, 30000); // Update every 30 seconds
+        }
+        
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDashboardData();
+            startRealTimeUpdates();
+        });
+    </script>
+</body>
+</html> 

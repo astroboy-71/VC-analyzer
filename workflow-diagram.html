@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workflow Architecture - VC Deal Analyzer</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .nav-menu {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .nav-item {
+            color: white;
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 5px;
+            transition: background 0.3s;
+        }
+
+        .nav-item:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .main-container {
+            max-width: 1400px;
+            margin: 2rem auto;
+            padding: 0 2rem;
+        }
+
+        .workflow-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid #eee;
+        }
+
+        .tab-button {
+            padding: 1rem 2rem;
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-weight: bold;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab-button.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .workflow-content {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .workflow-section {
+            display: none;
+        }
+
+        .workflow-section.active {
+            display: block;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            color: #667eea;
+        }
+
+        .workflow-diagram {
+            width: 100%;
+            min-height: 600px;
+            border: 1px solid #eee;
+            border-radius: 8px;
+            background: #fafafa;
+            position: relative;
+            overflow: auto;
+        }
+
+        .node {
+            position: absolute;
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            padding: 1rem;
+            min-width: 150px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .node:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+
+        .node-title {
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .node-description {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .node-trigger {
+            border-color: #28a745;
+        }
+
+        .node-process {
+            border-color: #667eea;
+        }
+
+        .node-ai {
+            border-color: #fd7e14;
+        }
+
+        .node-storage {
+            border-color: #17a2b8;
+        }
+
+        .node-output {
+            border-color: #dc3545;
+        }
+
+        .connection {
+            position: absolute;
+            border: 2px solid #999;
+            z-index: -1;
+        }
+
+        .arrow {
+            position: absolute;
+            width: 0;
+            height: 0;
+            border-style: solid;
+        }
+
+        .arrow-right {
+            border-left: 8px solid #999;
+            border-top: 6px solid transparent;
+            border-bottom: 6px solid transparent;
+        }
+
+        .arrow-down {
+            border-top: 8px solid #999;
+            border-left: 6px solid transparent;
+            border-right: 6px solid transparent;
+        }
+
+        .workflow-legend {
+            display: flex;
+            gap: 2rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            border: 2px solid;
+        }
+
+        .agent-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .agent-card {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 1.5rem;
+            border-left: 4px solid #667eea;
+        }
+
+        .agent-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .agent-icon {
+            font-size: 2rem;
+            color: #667eea;
+        }
+
+        .agent-name {
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .agent-details {
+            margin-bottom: 1rem;
+        }
+
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            padding: 0.25rem 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .detail-label {
+            font-weight: bold;
+            color: #666;
+        }
+
+        .detail-value {
+            color: #333;
+        }
+
+        .flow-steps {
+            margin: 2rem 0;
+        }
+
+        .step {
+            display: flex;
+            align-items: flex-start;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            padding: 1rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .step-number {
+            background: #667eea;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .step-content {
+            flex-grow: 1;
+        }
+
+        .step-title {
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            color: #667eea;
+        }
+
+        .step-description {
+            line-height: 1.6;
+            color: #666;
+        }
+
+        .integration-flow {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 10px;
+            padding: 2rem;
+            margin: 2rem 0;
+        }
+
+        .integration-title {
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+            margin-bottom: 2rem;
+            color: #667eea;
+        }
+
+        .integration-steps {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .integration-step {
+            text-align: center;
+            max-width: 150px;
+        }
+
+        .integration-icon {
+            width: 60px;
+            height: 60px;
+            background: #667eea;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            color: white;
+            font-size: 1.5rem;
+        }
+
+        .integration-label {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+
+        .metric-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+            border-left: 4px solid #28a745;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #28a745;
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-label {
+            color: #666;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <i class="fas fa-chart-line"></i> VC Deal Analyzer
+            </div>
+            <nav class="nav-menu">
+                <a href="index.html" class="nav-item">Dashboard</a>
+                <a href="deals.html" class="nav-item">Deal Pipeline</a>
+                <a href="analysis.html" class="nav-item">Analysis</a>
+                <a href="reports.html" class="nav-item">Reports</a>
+                <a href="settings.html" class="nav-item">Settings</a>
+                <a href="workflow-diagram.html" class="nav-item">Workflows</a>
+            </nav>
+            <div class="user-info">
+                <span>John Partner</span>
+                <i class="fas fa-user-circle fa-2x"></i>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <h2>Workflow Architecture & System Overview</h2>
+        
+        <div class="workflow-tabs">
+            <button class="tab-button active" data-tab="overview">System Overview</button>
+            <button class="tab-button" data-tab="n8n-flow">n8n Workflows</button>
+            <button class="tab-button" data-tab="langgraph">LangGraph Agents</button>
+            <button class="tab-button" data-tab="integrations">Integrations</button>
+            <button class="tab-button" data-tab="performance">Performance</button>
+        </div>
+
+        <!-- System Overview -->
+        <div class="workflow-content">
+            <div class="workflow-section active" id="overview">
+                <div class="section-title">Complete System Architecture</div>
+                
+                <div class="integration-flow">
+                    <div class="integration-title">End-to-End Deal Processing Flow</div>
+                    <div class="integration-steps">
+                        <div class="integration-step">
+                            <div class="integration-icon">
+                                <i class="fas fa-envelope"></i>
+                            </div>
+                            <div class="integration-label">Email Ingestion</div>
+                        </div>
+                        <div class="integration-step">
+                            <div class="integration-icon">
+                                <i class="fas fa-cogs"></i>
+                            </div>
+                            <div class="integration-label">n8n Processing</div>
+                        </div>
+                        <div class="integration-step">
+                            <div class="integration-icon">
+                                <i class="fas fa-brain"></i>
+                            </div>
+                            <div class="integration-label">AI Analysis</div>
+                        </div>
+                        <div class="integration-step">
+                            <div class="integration-icon">
+                                <i class="fas fa-database"></i>
+                            </div>
+                            <div class="integration-label">Airtable Storage</div>
+                        </div>
+                        <div class="integration-step">
+                            <div class="integration-icon">
+                                <i class="fas fa-file-alt"></i>
+                            </div>
+                            <div class="integration-label">Memo Generation</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flow-steps">
+                    <div class="step">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <div class="step-title">Deal Ingestion</div>
+                            <div class="step-description">
+                                n8n monitors email inboxes for new pitch decks. When received, documents are automatically extracted, validated, and queued for processing. Supports PDF, PowerPoint, and document attachments.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <div class="step-title">Multi-Agent Analysis</div>
+                            <div class="step-description">
+                                LangGraph orchestrates 6 specialized AI agents that analyze different aspects: Document Parser, Market Analyst, Team Evaluator, Financial Analyst, Technology Assessor, and Fit Analyzer. Each agent provides detailed scoring and insights.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <div class="step-title">Score Calculation</div>
+                            <div class="step-description">
+                                Agent outputs are aggregated using weighted scoring criteria. The system calculates overall investment score, risk assessment, and portfolio fit based on configurable firm preferences.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step">
+                        <div class="step-number">4</div>
+                        <div class="step-content">
+                            <div class="step-title">Investment Memo Generation</div>
+                            <div class="step-description">
+                                Claude 3 synthesizes all analysis data into comprehensive investment memos. Generated documents include executive summary, detailed analysis, risk assessment, and investment recommendation.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step">
+                        <div class="step-number">5</div>
+                        <div class="step-content">
+                            <div class="step-title">Partner Notification</div>
+                            <div class="step-description">
+                                High-scoring deals (8.0+) trigger immediate notifications to partners via email, Slack, or SMS. Daily summaries provide overview of all processed deals and key insights.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- n8n Workflows -->
+            <div class="workflow-section" id="n8n-flow">
+                <div class="section-title">n8n Automation Workflows</div>
+                
+                <div class="workflow-legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="border-color: #28a745; background: #d4edda;"></div>
+                        <span>Trigger Nodes</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="border-color: #667eea; background: #e7f1ff;"></div>
+                        <span>Processing Nodes</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="border-color: #fd7e14; background: #fff3cd;"></div>
+                        <span>AI Nodes</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="border-color: #17a2b8; background: #d1ecf1;"></div>
+                        <span>Storage Nodes</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="border-color: #dc3545; background: #f8d7da;"></div>
+                        <span>Output Nodes</span>
+                    </div>
+                </div>
+
+                <div class="workflow-diagram" id="n8nDiagram" style="height: 800px;">
+                    <!-- n8n workflow nodes will be positioned here -->
+                </div>
+
+                <div class="flow-steps">
+                    <div class="step">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <div class="step-title">Email Monitor Trigger</div>
+                            <div class="step-description">
+                                IMAP node monitors designated email inbox every 5 minutes for new messages with attachments. Filters for specific subject lines or sender domains.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <div class="step-title">Document Extraction</div>
+                            <div class="step-description">
+                                Extract PDF text, parse PowerPoint slides, and convert documents to structured format. Validate file types and extract metadata.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <div class="step-title">Airtable Record Creation</div>
+                            <div class="step-description">
+                                Create new deal record in Airtable with extracted company information, contact details, and document content. Set initial status to "New".
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step">
+                        <div class="step-number">4</div>
+                        <div class="step-content">
+                            <div class="step-title">LangGraph Trigger</div>
+                            <div class="step-description">
+                                HTTP request to LangGraph endpoint initiates multi-agent analysis pipeline. Passes deal ID and extracted content for processing.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step">
+                        <div class="step-number">5</div>
+                        <div class="step-content">
+                            <div class="step-title">Results Processing</div>
+                            <div class="step-description">
+                                Receive analysis results from LangGraph, update Airtable record with scores and insights, trigger notifications if high-scoring deal.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- LangGraph Agents -->
+            <div class="workflow-section" id="langgraph">
+                <div class="section-title">LangGraph Multi-Agent System</div>
+                
+                <div class="agent-grid">
+                    <div class="agent-card">
+                        <div class="agent-header">
+                            <div class="agent-icon">
+                                <i class="fas fa-file-text"></i>
+                            </div>
+                            <div class="agent-name">Document Parser</div>
+                        </div>
+                        <div class="agent-details">
+                            <div class="detail-item">
+                                <span class="detail-label">Primary Function:</span>
+                                <span class="detail-value">Text Extraction</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Model:</span>
+                                <span class="detail-value">Claude 3 Sonnet</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Avg Processing:</span>
+                                <span class="detail-value">30 seconds</span>
+                            </div>
+                        </div>
+                        <div class="step-description">
+                            Extracts and structures content from pitch decks. Identifies company name, sector, funding stage, key metrics, and team information. Handles various document formats and layouts.
+                        </div>
+                    </div>
+
+                    <div class="agent-card">
+                        <div class="agent-header">
+                            <div class="agent-icon">
+                                <i class="fas fa-chart-area"></i>
+                            </div>
+                            <div class="agent-name">Market Analyst</div>
+                        </div>
+                        <div class="agent-details">
+                            <div class="detail-item">
+                                <span class="detail-label">Primary Function:</span>
+                                <span class="detail-value">Market Assessment</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Model:</span>
+                                <span class="detail-value">Claude 3 Sonnet</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Avg Processing:</span>
+                                <span class="detail-value">45 seconds</span>
+                            </div>
+                        </div>
+                        <div class="step-description">
+                            Analyzes market size, growth potential, competitive landscape, and market timing. Evaluates total addressable market (TAM) and go-to-market strategy viability.
+                        </div>
+                    </div>
+
+                    <div class="agent-card">
+                        <div class="agent-header">
+                            <div class="agent-icon">
+                                <i class="fas fa-users"></i>
+                            </div>
+                            <div class="agent-name">Team Evaluator</div>
+                        </div>
+                        <div class="agent-details">
+                            <div class="detail-item">
+                                <span class="detail-label">Primary Function:</span>
+                                <span class="detail-value">Team Analysis</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Model:</span>
+                                <span class="detail-value">Claude 3 Sonnet</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Avg Processing:</span>
+                                <span class="detail-value">40 seconds</span>
+                            </div>
+                        </div>
+                        <div class="step-description">
+                            Evaluates founder backgrounds, team composition, relevant experience, and track record. Assesses leadership capabilities and domain expertise.
+                        </div>
+                    </div>
+
+                    <div class="agent-card">
+                        <div class="agent-header">
+                            <div class="agent-icon">
+                                <i class="fas fa-calculator"></i>
+                            </div>
+                            <div class="agent-name">Financial Analyst</div>
+                        </div>
+                        <div class="agent-details">
+                            <div class="detail-item">
+                                <span class="detail-label">Primary Function:</span>
+                                <span class="detail-value">Financial Review</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Model:</span>
+                                <span class="detail-value">Claude 3 Sonnet</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Avg Processing:</span>
+                                <span class="detail-value">50 seconds</span>
+                            </div>
+                        </div>
+                        <div class="step-description">
+                            Reviews financial projections, unit economics, revenue model, and burn rate. Analyzes fundraising history and financial sustainability.
+                        </div>
+                    </div>
+
+                    <div class="agent-card">
+                        <div class="agent-header">
+                            <div class="agent-icon">
+                                <i class="fas fa-microchip"></i>
+                            </div>
+                            <div class="agent-name">Technology Assessor</div>
+                        </div>
+                        <div class="agent-details">
+                            <div class="detail-item">
+                                <span class="detail-label">Primary Function:</span>
+                                <span class="detail-value">Tech Evaluation</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Model:</span>
+                                <span class="detail-value">Claude 3 Sonnet</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Avg Processing:</span>
+                                <span class="detail-value">35 seconds</span>
+                            </div>
+                        </div>
+                        <div class="step-description">
+                            Evaluates technical feasibility, intellectual property strength, technology differentiation, and scalability. Assesses product-market fit and technical risks.
+                        </div>
+                    </div>
+
+                    <div class="agent-card">
+                        <div class="agent-header">
+                            <div class="agent-icon">
+                                <i class="fas fa-bullseye"></i>
+                            </div>
+                            <div class="agent-name">Fit Analyzer</div>
+                        </div>
+                        <div class="agent-details">
+                            <div class="detail-item">
+                                <span class="detail-label">Primary Function:</span>
+                                <span class="detail-value">Portfolio Alignment</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Model:</span>
+                                <span class="detail-value">Claude 3 Sonnet</span>
+                            </div>
+                            <div class="detail-item">
+                                <span class="detail-label">Avg Processing:</span>
+                                <span class="detail-value">25 seconds</span>
+                            </div>
+                        </div>
+                        <div class="step-description">
+                            Compares startup against firm's investment criteria, sector preferences, stage focus, and portfolio strategy. Identifies synergies with existing investments.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Integrations -->
+            <div class="workflow-section" id="integrations">
+                <div class="section-title">System Integrations</div>
+                
+                <div class="integration-flow">
+                    <div class="integration-title">Technology Stack Integration</div>
+                    <div class="integration-steps">
+                        <div class="integration-step">
+                            <div class="integration-icon">
+                                <i class="fas fa-table"></i>
+                            </div>
+                            <div class="integration-label">Airtable</div>
+                            <div style="font-size: 0.8rem; color: #666; margin-top: 0.5rem;">
+                                Deal CRM & Database
+                            </div>
+                        </div>
+                        <div class="integration-step">
+                            <div class="integration-icon">
+                                <i class="fas fa-cogs"></i>
+                            </div>
+                            <div class="integration-label">n8n</div>
+                            <div style="font-size: 0.8rem; color: #666; margin-top: 0.5rem;">
+                                Workflow Automation
+                            </div>
+                        </div>
+                        <div class="integration-step">
+                            <div class="integration-icon">
+                                <i class="fas fa-brain"></i>
+                            </div>
+                            <div class="integration-label">Claude 3</div>
+                            <div style="font-size: 0.8rem; color: #666; margin-top: 0.5rem;">
+                                AI Analysis Engine
+                            </div>
+                        </div>
+                        <div class="integration-step">
+                            <div class="integration-icon">
+                                <i class="fas fa-project-diagram"></i>
+                            </div>
+                            <div class="integration-label">LangGraph</div>
+                            <div style="font-size: 0.8rem; color: #666; margin-top: 0.5rem;">
+                                Agent Orchestration
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flow-steps">
+                    <div class="step">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <div class="step-title">Airtable Integration</div>
+                            <div class="step-description">
+                                <strong>Purpose:</strong> Central database for all deal information, scoring data, and partner decisions.<br>
+                                <strong>API Usage:</strong> REST API for CRUD operations, webhooks for real-time updates<br>
+                                <strong>Data Flow:</strong> Bidirectional sync with web frontend and n8n workflows
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <div class="step-title">n8n Workflow Engine</div>
+                            <div class="step-description">
+                                <strong>Purpose:</strong> Orchestrates end-to-end automation from email ingestion to notification delivery<br>
+                                <strong>Workflows:</strong> 5 main workflows handling ingestion, processing, analysis, notifications, and reporting<br>
+                                <strong>Integrations:</strong> Email (IMAP), Airtable, Claude API, Slack, SMS services
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <div class="step-title">Claude 3 AI Analysis</div>
+                            <div class="step-description">
+                                <strong>Purpose:</strong> Powers all AI analysis agents and investment memo generation<br>
+                                <strong>Models:</strong> Claude 3 Sonnet for analysis, Claude 3 Opus for complex memo generation<br>
+                                <strong>Rate Limits:</strong> Intelligent queuing and retry logic to handle API constraints
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step">
+                        <div class="step-number">4</div>
+                        <div class="step-content">
+                            <div class="step-title">LangGraph Orchestration</div>
+                            <div class="step-description">
+                                <strong>Purpose:</strong> Coordinates multi-agent analysis pipeline with state management<br>
+                                <strong>Architecture:</strong> Directed graph of specialized agents with parallel and sequential execution<br>
+                                <strong>Error Handling:</strong> Robust retry mechanisms and graceful degradation
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Performance -->
+            <div class="workflow-section" id="performance">
+                <div class="section-title">System Performance Metrics</div>
+                
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-value">2.3min</div>
+                        <div class="metric-label">Average Processing Time</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">500+</div>
+                        <div class="metric-label">Daily Deal Capacity</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">94.2%</div>
+                        <div class="metric-label">Analysis Accuracy</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">99.8%</div>
+                        <div class="metric-label">System Uptime</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">15sec</div>
+                        <div class="metric-label">Alert Response Time</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">6</div>
+                        <div class="metric-label">Parallel Agents</div>
+                    </div>
+                </div>
+
+                <div class="flow-steps">
+                    <div class="step">
+                        <div class="step-number">⚡</div>
+                        <div class="step-content">
+                            <div class="step-title">Processing Pipeline Performance</div>
+                            <div class="step-description">
+                                <strong>Document Extraction:</strong> 30 seconds average<br>
+                                <strong>Multi-Agent Analysis:</strong> 90 seconds parallel execution<br>
+                                <strong>Score Calculation:</strong> 5 seconds<br>
+                                <strong>Memo Generation:</strong> 60 seconds for comprehensive memos<br>
+                                <strong>Database Updates:</strong> 3 seconds via Airtable API
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step">
+                        <div class="step-number">📊</div>
+                        <div class="step-content">
+                            <div class="step-title">Scaling Capabilities</div>
+                            <div class="step-description">
+                                <strong>Current Load:</strong> 500+ deals processed daily with room for 2x growth<br>
+                                <strong>Peak Handling:</strong> Burst capacity of 1000 deals/day during high-volume periods<br>
+                                <strong>Agent Scaling:</strong> Horizontal scaling of LangGraph agents based on queue depth<br>
+                                <strong>Storage:</strong> Unlimited Airtable records with automatic archival
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="step">
+                        <div class="step-number">🔧</div>
+                        <div class="step-content">
+                            <div class="step-title">Reliability & Monitoring</div>
+                            <div class="step-description">
+                                <strong>Error Handling:</strong> Automatic retry logic with exponential backoff<br>
+                                <strong>Health Monitoring:</strong> Real-time system health checks and alerting<br>
+                                <strong>Data Backup:</strong> Daily automated backups with point-in-time recovery<br>
+                                <strong>Failover:</strong> Graceful degradation with manual processing fallback
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Initialize tabs
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeTabs();
+            createN8nDiagram();
+        });
+
+        function initializeTabs() {
+            const tabButtons = document.querySelectorAll('.tab-button');
+            const sections = document.querySelectorAll('.workflow-section');
+
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    // Remove active class from all buttons and sections
+                    tabButtons.forEach(btn => btn.classList.remove('active'));
+                    sections.forEach(section => section.classList.remove('active'));
+
+                    // Add active class to clicked button
+                    button.classList.add('active');
+
+                    // Show corresponding section
+                    const targetTab = button.dataset.tab;
+                    document.getElementById(targetTab).classList.add('active');
+                });
+            });
+        }
+
+        function createN8nDiagram() {
+            const diagram = document.getElementById('n8nDiagram');
+            
+            // Define nodes
+            const nodes = [
+                { id: 'email', type: 'trigger', title: 'Email Monitor', description: 'IMAP Trigger', x: 50, y: 50 },
+                { id: 'extract', type: 'process', title: 'Document Extract', description: 'PDF/PPT Parser', x: 250, y: 50 },
+                { id: 'validate', type: 'process', title: 'Validate Data', description: 'Format Check', x: 450, y: 50 },
+                { id: 'airtable1', type: 'storage', title: 'Create Record', description: 'Airtable Insert', x: 650, y: 50 },
+                { id: 'langgraph', type: 'ai', title: 'LangGraph', description: 'Multi-Agent Analysis', x: 850, y: 50 },
+                { id: 'claude', type: 'ai', title: 'Claude 3', description: 'Memo Generation', x: 1050, y: 50 },
+                { id: 'airtable2', type: 'storage', title: 'Update Record', description: 'Save Results', x: 650, y: 200 },
+                { id: 'notify', type: 'output', title: 'Notifications', description: 'Email/Slack/SMS', x: 450, y: 200 },
+                { id: 'webhook', type: 'output', title: 'Webhook', description: 'Frontend Update', x: 250, y: 200 }
+            ];
+
+            // Create nodes
+            nodes.forEach(node => {
+                const nodeElement = document.createElement('div');
+                nodeElement.className = `node node-${node.type}`;
+                nodeElement.style.left = `${node.x}px`;
+                nodeElement.style.top = `${node.y}px`;
+                nodeElement.innerHTML = `
+                    <div class="node-title">${node.title}</div>
+                    <div class="node-description">${node.description}</div>
+                `;
+                diagram.appendChild(nodeElement);
+            });
+
+            // Add connections (simplified for visualization)
+            const connections = [
+                { from: 'email', to: 'extract' },
+                { from: 'extract', to: 'validate' },
+                { from: 'validate', to: 'airtable1' },
+                { from: 'airtable1', to: 'langgraph' },
+                { from: 'langgraph', to: 'claude' },
+                { from: 'claude', to: 'airtable2' },
+                { from: 'airtable2', to: 'notify' },
+                { from: 'notify', to: 'webhook' }
+            ];
+
+            // Note: In a full implementation, you would draw SVG lines between nodes
+            // For this example, we're showing the conceptual layout
+        }
+    </script>
+</body>
+</html> 

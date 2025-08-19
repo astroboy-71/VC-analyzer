@@ -1,0 +1,439 @@
+{
+  "environment_variables": {
+    "description": "Required environment variables for VC Deal Analyzer n8n workflows",
+    "variables": {
+      "AIRTABLE_BASE_ID": {
+        "description": "Airtable base ID for the VC Deal Analyzer database",
+        "example": "appXXXXXXXXXXXXXX",
+        "required": true,
+        "type": "string"
+      },
+      "AIRTABLE_API_KEY": {
+        "description": "Airtable API key for database access",
+        "example": "patXXXXXXXXXXXXXX.xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "required": true,
+        "type": "string",
+        "sensitive": true
+      },
+      "CLAUDE_API_KEY": {
+        "description": "Anthropic Claude API key for AI analysis and memo generation",
+        "example": "sk-ant-api03-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+        "required": true,
+        "type": "string",
+        "sensitive": true
+      },
+      "CLAUDE_API_ENDPOINT": {
+        "description": "Claude API endpoint URL",
+        "example": "https://api.anthropic.com/v1/messages",
+        "required": true,
+        "type": "string"
+      },
+      "LANGGRAPH_ENDPOINT": {
+        "description": "LangGraph multi-agent analysis endpoint",
+        "example": "https://your-langgraph-api.com/v1",
+        "required": true,
+        "type": "string"
+      },
+      "LANGGRAPH_API_KEY": {
+        "description": "API key for LangGraph multi-agent system",
+        "example": "lg_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+        "required": true,
+        "type": "string",
+        "sensitive": true
+      },
+      "DOCUMENT_PROCESSOR_URL": {
+        "description": "Document processing service endpoint",
+        "example": "https://your-doc-processor.com/api/v1",
+        "required": true,
+        "type": "string"
+      },
+      "DOCUMENT_PROCESSOR_API_KEY": {
+        "description": "API key for document processing service",
+        "example": "dp_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+        "required": true,
+        "type": "string",
+        "sensitive": true
+      },
+      "DASHBOARD_URL": {
+        "description": "URL of the VC Deal Analyzer dashboard",
+        "example": "https://vc-analyzer.yourcompany.com",
+        "required": true,
+        "type": "string"
+      },
+      "FROM_EMAIL": {
+        "description": "Email address for sending notifications",
+        "example": "deals@yourvcfirm.com",
+        "required": true,
+        "type": "string"
+      },
+      "PARTNERS_EMAIL": {
+        "description": "Email address for partner notifications",
+        "example": "partners@yourvcfirm.com",
+        "required": true,
+        "type": "string"
+      },
+      "EXECUTIVES_EMAIL": {
+        "description": "Email address for executive reports",
+        "example": "executives@yourvcfirm.com",
+        "required": true,
+        "type": "string"
+      },
+      "LP_REPORT_EMAIL": {
+        "description": "Email address for LP reports",
+        "example": "lp-reports@yourvcfirm.com",
+        "required": true,
+        "type": "string"
+      },
+      "SLACK_DEALS_CHANNEL": {
+        "description": "Slack channel ID for deal notifications",
+        "example": "C1234567890",
+        "required": false,
+        "type": "string"
+      },
+      "SLACK_TECH_CHANNEL": {
+        "description": "Slack channel ID for technical notifications",
+        "example": "C1234567891",
+        "required": false,
+        "type": "string"
+      },
+      "SLACK_DAILY_CHANNEL": {
+        "description": "Slack channel ID for daily summaries",
+        "example": "C1234567892",
+        "required": false,
+        "type": "string"
+      },
+      "SLACK_INVESTMENTS_CHANNEL": {
+        "description": "Slack channel ID for investment announcements",
+        "example": "C1234567893",
+        "required": false,
+        "type": "string"
+      }
+    }
+  },
+  "credentials_setup": {
+    "description": "Required credentials for n8n workflow nodes",
+    "credentials": [
+      {
+        "name": "deal-flow-email",
+        "type": "imap",
+        "description": "IMAP credentials for monitoring deal flow emails",
+        "fields": {
+          "user": "deals@yourvcfirm.com",
+          "password": "your_email_password",
+          "host": "imap.gmail.com",
+          "port": 993,
+          "secure": true
+        }
+      },
+      {
+        "name": "airtable-vc-analyzer",
+        "type": "airtableTokenApi",
+        "description": "Airtable API credentials",
+        "fields": {
+          "accessToken": "Use AIRTABLE_API_KEY environment variable"
+        }
+      },
+      {
+        "name": "slack-vc-notifications",
+        "type": "slackApi",
+        "description": "Slack API credentials for notifications",
+        "fields": {
+          "accessToken": "xoxb-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX",
+          "clientId": "1234567890.1234567890",
+          "clientSecret": "your_slack_client_secret"
+        }
+      },
+      {
+        "name": "smtp-vc-notifications",
+        "type": "smtp",
+        "description": "SMTP credentials for email notifications",
+        "fields": {
+          "user": "deals@yourvcfirm.com",
+          "password": "your_smtp_password",
+          "host": "smtp.gmail.com",
+          "port": 587,
+          "secure": false,
+          "requireTLS": true
+        }
+      }
+    ]
+  },
+  "airtable_schema": {
+    "description": "Required Airtable base structure",
+    "tables": {
+      "Deals": {
+        "description": "Main table for storing deal information",
+        "fields": [
+          {
+            "name": "Company",
+            "type": "Single line text",
+            "description": "Company name"
+          },
+          {
+            "name": "Email_Subject",
+            "type": "Long text",
+            "description": "Original email subject line"
+          },
+          {
+            "name": "Sender_Email",
+            "type": "Email",
+            "description": "Email address of sender"
+          },
+          {
+            "name": "Date_Received",
+            "type": "Date",
+            "description": "Date when pitch was received"
+          },
+          {
+            "name": "Sector",
+            "type": "Single select",
+            "options": ["AI/ML", "FinTech", "HealthTech", "CleanTech", "Enterprise SaaS", "Consumer", "Cybersecurity", "EdTech", "Transportation", "AgTech", "DeepTech", "Robotics", "Other"]
+          },
+          {
+            "name": "Stage",
+            "type": "Single select",
+            "options": ["Pre-Seed", "Seed", "Series A", "Series B", "Series C+", "Unknown"]
+          },
+          {
+            "name": "Funding_Amount",
+            "type": "Number",
+            "description": "Funding amount in millions"
+          },
+          {
+            "name": "Location",
+            "type": "Single line text",
+            "description": "Company location"
+          },
+          {
+            "name": "Status",
+            "type": "Single select",
+            "options": ["New", "Processing", "Analyzed", "Reviewed", "Decided", "Analysis Failed"]
+          },
+          {
+            "name": "Overall_Score",
+            "type": "Number",
+            "description": "Overall AI analysis score (0-10)"
+          },
+          {
+            "name": "Market_Score",
+            "type": "Number",
+            "description": "Market opportunity score (0-10)"
+          },
+          {
+            "name": "Team_Score",
+            "type": "Number",
+            "description": "Team quality score (0-10)"
+          },
+          {
+            "name": "Financial_Score",
+            "type": "Number",
+            "description": "Financial health score (0-10)"
+          },
+          {
+            "name": "Tech_Score",
+            "type": "Number",
+            "description": "Technology/product score (0-10)"
+          },
+          {
+            "name": "Fit_Score",
+            "type": "Number",
+            "description": "Portfolio fit score (0-10)"
+          },
+          {
+            "name": "Risk_Score",
+            "type": "Number",
+            "description": "Risk assessment score (0-10)"
+          },
+          {
+            "name": "Investment_Grade",
+            "type": "Single select",
+            "options": ["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-"]
+          },
+          {
+            "name": "Recommendation",
+            "type": "Single select",
+            "options": ["Strong Recommend", "Recommend", "Consider", "Pass", "Strong Pass"]
+          },
+          {
+            "name": "Investment_Memo",
+            "type": "Long text",
+            "description": "Generated investment memo"
+          },
+          {
+            "name": "Partner_Decision",
+            "type": "Single select",
+            "options": ["Approved", "Rejected", "Pending"]
+          },
+          {
+            "name": "Investment_Amount",
+            "type": "Number",
+            "description": "Actual investment amount in millions"
+          },
+          {
+            "name": "Valuation",
+            "type": "Number",
+            "description": "Company valuation in millions"
+          },
+          {
+            "name": "Analysis_Date",
+            "type": "Date",
+            "description": "Date when AI analysis was completed"
+          },
+          {
+            "name": "Created_At",
+            "type": "Created time"
+          },
+          {
+            "name": "Last_Updated",
+            "type": "Last modified time"
+          }
+        ]
+      }
+    }
+  },
+  "workflow_configuration": {
+    "description": "Configuration settings for n8n workflows",
+    "settings": {
+      "email_monitoring": {
+        "check_interval": "5 minutes",
+        "attachment_size_limit": "50MB",
+        "supported_formats": [".pdf", ".ppt", ".pptx", ".doc", ".docx"],
+        "priority_keywords": ["series a", "series b", "unicorn", "ai", "urgent"],
+        "vip_domains": ["techcrunch.com", "crunchbase.com", "ycombinator.com"]
+      },
+      "ai_analysis": {
+        "timeout_seconds": 300,
+        "retry_attempts": 3,
+        "confidence_threshold": 0.7,
+        "parallel_agents": true,
+        "scoring_weights": {
+          "market": 0.25,
+          "team": 0.20,
+          "financial": 0.20,
+          "technology": 0.15,
+          "fit": 0.10,
+          "risk": 0.10
+        }
+      },
+      "notifications": {
+        "high_score_threshold": 8.0,
+        "daily_summary_time": "09:00",
+        "weekly_report_time": "Friday 18:00",
+        "monthly_report_time": "1st of month 08:00"
+      },
+      "performance": {
+        "max_concurrent_analyses": 5,
+        "batch_processing_size": 10,
+        "data_retention_days": 365,
+        "backup_frequency": "daily"
+      }
+    }
+  },
+  "deployment_instructions": {
+    "description": "Step-by-step deployment guide",
+    "steps": [
+      {
+        "step": 1,
+        "title": "Environment Setup",
+        "description": "Set up all environment variables in your n8n instance",
+        "actions": [
+          "Configure environment variables in n8n settings",
+          "Verify API keys are valid and have proper permissions",
+          "Test connectivity to external services"
+        ]
+      },
+      {
+        "step": 2,
+        "title": "Credentials Configuration",
+        "description": "Configure all required credentials in n8n",
+        "actions": [
+          "Set up IMAP credentials for email monitoring",
+          "Configure Airtable API credentials",
+          "Set up Slack API credentials",
+          "Configure SMTP credentials for email sending"
+        ]
+      },
+      {
+        "step": 3,
+        "title": "Airtable Setup",
+        "description": "Create and configure Airtable base",
+        "actions": [
+          "Create new Airtable base using provided schema",
+          "Configure field types and options as specified",
+          "Set up views for different workflow stages",
+          "Test API access and permissions"
+        ]
+      },
+      {
+        "step": 4,
+        "title": "Workflow Import",
+        "description": "Import n8n workflows",
+        "actions": [
+          "Import main workflow: VC Deal Analyzer - Complete Pipeline",
+          "Import reporting workflow: VC Deal Analyzer - Reporting & Analytics",
+          "Verify all nodes are properly configured",
+          "Test workflow connections and dependencies"
+        ]
+      },
+      {
+        "step": 5,
+        "title": "Testing & Validation",
+        "description": "Test the complete system",
+        "actions": [
+          "Send test email with sample pitch deck",
+          "Verify email processing and Airtable record creation",
+          "Test AI analysis pipeline",
+          "Validate notification systems",
+          "Run weekly and monthly report generation"
+        ]
+      },
+      {
+        "step": 6,
+        "title": "Production Deployment",
+        "description": "Deploy to production environment",
+        "actions": [
+          "Activate email monitoring triggers",
+          "Enable scheduled reports",
+          "Set up monitoring and alerting",
+          "Configure backup and recovery procedures"
+        ]
+      }
+    ]
+  },
+  "monitoring_and_maintenance": {
+    "description": "System monitoring and maintenance guidelines",
+    "monitoring": {
+      "key_metrics": [
+        "Email processing rate",
+        "AI analysis success rate",
+        "Average processing time",
+        "System error rate",
+        "API quota usage"
+      ],
+      "alerts": [
+        "Failed email processing",
+        "AI analysis timeouts",
+        "High error rates",
+        "API quota near limits",
+        "Airtable sync failures"
+      ]
+    },
+    "maintenance": {
+      "daily": [
+        "Check email processing queue",
+        "Review error logs",
+        "Monitor API usage"
+      ],
+      "weekly": [
+        "Review system performance metrics",
+        "Check data quality in Airtable",
+        "Validate notification delivery"
+      ],
+      "monthly": [
+        "Update AI model parameters if needed",
+        "Review and optimize workflow performance",
+        "Backup configuration and data"
+      ]
+    }
+  }
+} 
